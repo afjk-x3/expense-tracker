@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import ServiceWorkerRegistration from "@/components/ServiceWorkerRegistration";
+import ServiceWorkerRegistration from "@/components/shared/ServiceWorkerRegistration";
+import { ToastProvider } from "@/components/shared/Toast";
+import ErrorBoundary from "@/components/shared/ErrorBoundary";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -43,7 +45,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full flex flex-col">
         <ServiceWorkerRegistration />
-        {children}
+        <ErrorBoundary>
+          <ToastProvider>{children}</ToastProvider>
+        </ErrorBoundary>
       </body>
     </html>
   );

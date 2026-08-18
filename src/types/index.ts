@@ -122,4 +122,4 @@ export const PERSONAL_CATEGORIES: { value: PersonalCategory; label: string; icon
 
 export type TimePeriod = "today" | "week" | "month" | "year" | "all";
 
-export type NavTab = "personal" | "groups";
+export type NavTab = "personal" | "groups" | "history";

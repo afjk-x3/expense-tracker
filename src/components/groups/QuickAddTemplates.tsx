@@ -3,7 +3,8 @@
 import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
 import type { ExpenseTemplate, PersonalCategory } from "@/types";
 import { PERSONAL_CATEGORIES } from "@/types";
-import { addTemplate, getTemplates, deleteTemplate } from "@/lib/db";
+import { addTemplate, getTemplates, deleteTemplate } from "@/lib/db/templates";
+import { useToast } from "@/components/shared/Toast";
 
 const emptySubscribe = () => () => {};
 
@@ -22,6 +23,7 @@ export default function QuickAddTemplates({
   onUseTemplate,
   refreshKey,
 }: QuickAddTemplatesProps) {
+  const { toast } = useToast();
   const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [templates, setTemplates] = useState<ExpenseTemplate[]>([]);
   const [showForm, setShowForm] = useState(false);
@@ -42,19 +44,24 @@ export default function QuickAddTemplates({
   const handleAdd = async () => {
     if (!name || !amount) return;
 
-    await addTemplate({
-      name,
-      amount: parseFloat(amount),
-      category: isGroup ? "group" : category,
-      description: description || name,
-      isGroupTemplate: isGroup,
-    });
+    try {
+      await addTemplate({
+        name,
+        amount: parseFloat(amount),
+        category: isGroup ? "group" : category,
+        description: description || name,
+        isGroupTemplate: isGroup,
+      });
 
-    setName("");
-    setAmount("");
-    setDescription("");
-    setShowForm(false);
-    await loadTemplates();
+      setName("");
+      setAmount("");
+      setDescription("");
+      setShowForm(false);
+      await loadTemplates();
+      toast("Template saved", "success");
+    } catch {
+      toast("Failed to save template", "error");
+    }
   };
 
   const handleDelete = async (id: number) => {

@@ -2,14 +2,15 @@
 
 import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
 import type { Group, GroupMember, Poll } from "@/types";
+import { getMembersByGroup } from "@/lib/db/groups";
 import {
-  getMembersByGroup,
   createPoll,
   getPollsByGroup,
   votePoll,
   closePoll,
   deletePoll,
-} from "@/lib/db";
+} from "@/lib/db/polls";
+import { useToast } from "@/components/shared/Toast";
 
 const emptySubscribe = () => () => {};
 
@@ -20,6 +21,7 @@ interface PollsProps {
 }
 
 export default function Polls({ group, refreshKey, onUpdate }: PollsProps) {
+  const { toast } = useToast();
   const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [polls, setPolls] = useState<Poll[]>([]);
@@ -45,20 +47,25 @@ export default function Polls({ group, refreshKey, onUpdate }: PollsProps) {
   const handleCreate = async () => {
     if (!group.id || !question || options.filter((o) => o.trim()).length < 2) return;
 
-    await createPoll({
-      groupId: group.id,
-      question,
-      options: options.filter((o) => o.trim()),
-      votes: {},
-      isOpen: true,
-      createdBy: selectedMember || "Anonymous",
-    });
+    try {
+      await createPoll({
+        groupId: group.id,
+        question,
+        options: options.filter((o) => o.trim()),
+        votes: {},
+        isOpen: true,
+        createdBy: selectedMember || "Anonymous",
+      });
 
-    setQuestion("");
-    setOptions(["", ""]);
-    setShowForm(false);
-    await loadData();
-    onUpdate?.();
+      setQuestion("");
+      setOptions(["", ""]);
+      setShowForm(false);
+      await loadData();
+      onUpdate?.();
+      toast("Poll created", "success");
+    } catch {
+      toast("Failed to create poll", "error");
+    }
   };
 
   const handleVote = async (pollId: number, option: string) => {
@@ -66,14 +73,24 @@ export default function Polls({ group, refreshKey, onUpdate }: PollsProps) {
       alert("Please select your name first");
       return;
     }
-    await votePoll(pollId, selectedMember, option);
-    await loadData();
+    try {
+      await votePoll(pollId, selectedMember, option);
+      await loadData();
+      toast("Vote recorded", "success");
+    } catch {
+      toast("Failed to record vote", "error");
+    }
   };
 
   const handleClose = async (pollId: number) => {
-    await closePoll(pollId);
-    await loadData();
-    onUpdate?.();
+    try {
+      await closePoll(pollId);
+      await loadData();
+      onUpdate?.();
+      toast("Poll closed", "success");
+    } catch {
+      toast("Failed to close poll", "error");
+    }
   };
 
   const handleDelete = async (id: number) => {
@@ -189,7 +206,7 @@ export default function Polls({ group, refreshKey, onUpdate }: PollsProps) {
             return (
               <div
                 key={poll.id}
-                className="p-3 bg-gray-50 rounded-lg"
+                className="p-3 bg-white border border-gray-200 rounded-lg"
               >
                 <div className="flex items-start justify-between mb-2">
                   <div>

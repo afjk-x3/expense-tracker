@@ -1,8 +1,5 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
-  // Ensure static files are served correctly
-  output: "standalone",
-};
+const nextConfig: NextConfig = {};
 
 export default nextConfig;

@@ -2,7 +2,8 @@
 
 import { useState, useSyncExternalStore } from "react";
 import type { Group } from "@/types";
-import { generateGroupSummary } from "@/lib/db";
+import { generateGroupSummary } from "@/lib/db/export";
+import { useToast } from "@/components/shared/Toast";
 
 const emptySubscribe = () => () => {};
 
@@ -11,6 +12,7 @@ interface ExportSummaryProps {
 }
 
 export default function ExportSummary({ group }: ExportSummaryProps) {
+  const { toast } = useToast();
   const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [summary, setSummary] = useState("");
   const [showPreview, setShowPreview] = useState(false);
@@ -23,7 +25,7 @@ export default function ExportSummary({ group }: ExportSummaryProps) {
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(summary);
-    alert("Copied to clipboard!");
+    toast("Copied to clipboard", "success");
   };
 
   const handleShare = async () => {

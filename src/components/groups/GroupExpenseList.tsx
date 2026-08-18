@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
 import type { Group, Expense } from "@/types";
-import { getExpensesByGroup, deleteGroupExpense, getSplitsByExpense } from "@/lib/db";
+import { getExpensesByGroup, deleteGroupExpense, getSplitsByExpense } from "@/lib/db/groups";
+import { useToast } from "@/components/shared/Toast";
 
 const emptySubscribe = () => () => {};
 
@@ -19,6 +20,7 @@ export default function GroupExpenseList({
   onDelete,
   refreshKey,
 }: GroupExpenseListProps) {
+  const { toast } = useToast();
   const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [expenseSplits, setExpenseSplits] = useState<
@@ -50,9 +52,14 @@ export default function GroupExpenseList({
 
   const handleDelete = async (id: number) => {
     if (confirm("Delete this expense?")) {
-      await deleteGroupExpense(id);
-      await loadExpenses();
-      onDelete();
+      try {
+        await deleteGroupExpense(id);
+        await loadExpenses();
+        onDelete();
+        toast("Expense deleted", "success");
+      } catch {
+        toast("Failed to delete expense", "error");
+      }
     }
   };
 
@@ -77,7 +84,7 @@ export default function GroupExpenseList({
       {expenses.map((expense) => (
         <div
           key={expense.id}
-          className="bg-gray-50 rounded-lg p-3"
+          className="bg-white border border-gray-200 rounded-lg p-3"
         >
           <div className="flex items-center justify-between">
             <div>

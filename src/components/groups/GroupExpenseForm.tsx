@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useSyncExternalStore } from "react";
 import type { Group, GroupMember, Expense } from "@/types";
-import { getMembersByGroup, addGroupExpense } from "@/lib/db";
+import { getMembersByGroup, addGroupExpense } from "@/lib/db/groups";
 
 const emptySubscribe = () => () => {};
 

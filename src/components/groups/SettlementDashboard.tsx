@@ -6,7 +6,8 @@ import {
   getSimplifiedDebts,
   addSettlement,
   getSettlementsByGroup,
-} from "@/lib/db";
+} from "@/lib/db/settlements";
+import { useToast } from "@/components/shared/Toast";
 
 const emptySubscribe = () => () => {};
 
@@ -19,6 +20,7 @@ export default function SettlementDashboard({
   group,
   refreshKey,
 }: SettlementDashboardProps) {
+  const { toast } = useToast();
   const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [debts, setDebts] = useState<{ from: string; to: string; amount: number }[]>([]);
   const [history, setHistory] = useState<Settlement[]>([]);
@@ -45,16 +47,21 @@ export default function SettlementDashboard({
 
   const handleSettle = async () => {
     if (!group.id || !settleForm) return;
-    await addSettlement({
-      groupId: group.id,
-      fromMember: settleForm.from,
-      toMember: settleForm.to,
-      amount: settleForm.amount,
-      date: new Date().toISOString().split("T")[0],
-      referenceNumber: settleForm.reference || undefined,
-    });
-    setSettleForm(null);
-    await loadData();
+    try {
+      await addSettlement({
+        groupId: group.id,
+        fromMember: settleForm.from,
+        toMember: settleForm.to,
+        amount: settleForm.amount,
+        date: new Date().toISOString().split("T")[0],
+        referenceNumber: settleForm.reference || undefined,
+      });
+      setSettleForm(null);
+      await loadData();
+      toast("Payment recorded", "success");
+    } catch {
+      toast("Failed to record payment", "error");
+    }
   };
 
   const formatDate = (dateStr: string) => {

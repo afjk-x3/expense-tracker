@@ -2,12 +2,13 @@
 
 import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
 import type { Group, GroupMember } from "@/types";
+import { getMembersByGroup } from "@/lib/db/groups";
 import {
-  getMembersByGroup,
   setWeeklyBudget,
   getWeeklyBudgets,
   getWeeklySpending,
-} from "@/lib/db";
+} from "@/lib/db/budget";
+import { useToast } from "@/components/shared/Toast";
 
 const emptySubscribe = () => () => {};
 
@@ -28,6 +29,7 @@ export default function WeeklyBudgetTracker({
   refreshKey,
   onUpdate,
 }: WeeklyBudgetTrackerProps) {
+  const { toast } = useToast();
   const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [budgets, setBudgets] = useState<BudgetWithSpending[]>([]);
@@ -67,11 +69,16 @@ export default function WeeklyBudgetTracker({
     const limit = parseFloat(newLimit);
     if (isNaN(limit) || limit <= 0) return;
 
-    await setWeeklyBudget(group.id, memberName, limit);
-    setEditingMember(null);
-    setNewLimit("");
-    await loadData();
-    onUpdate?.();
+    try {
+      await setWeeklyBudget(group.id, memberName, limit);
+      setEditingMember(null);
+      setNewLimit("");
+      await loadData();
+      onUpdate?.();
+      toast("Budget updated", "success");
+    } catch {
+      toast("Failed to update budget", "error");
+    }
   };
 
   const getBudgetStatus = (spent: number, limit: number) => {
@@ -106,7 +113,7 @@ export default function WeeklyBudgetTracker({
             return (
               <div
                 key={budget.memberName}
-                className="p-3 bg-gray-50 rounded-lg"
+                className="p-3 bg-white border border-gray-200 rounded-lg"
               >
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-medium text-gray-900 text-sm">

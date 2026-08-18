@@ -6,7 +6,8 @@ import {
   addRecurringExpense,
   getRecurringExpenses,
   deleteRecurringExpense,
-} from "@/lib/db";
+} from "@/lib/db/recurring";
+import { useToast } from "@/components/shared/Toast";
 
 const emptySubscribe = () => () => {};
 
@@ -21,6 +22,7 @@ export default function RecurringExpenses({
   refreshKey,
   onUpdate,
 }: RecurringExpensesProps) {
+  const { toast } = useToast();
   const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [recurring, setRecurring] = useState<RecurringExpense[]>([]);
   const [showForm, setShowForm] = useState(false);
@@ -42,28 +44,38 @@ export default function RecurringExpenses({
   const handleAdd = async () => {
     if (!amount || !description) return;
 
-    await addRecurringExpense({
-      groupId: group?.id ?? null,
-      amount: parseFloat(amount),
-      description,
-      frequency,
-      dayOfWeek: frequency === "weekly" ? dayOfWeek : undefined,
-      dayOfMonth: frequency === "monthly" ? dayOfMonth : undefined,
-      isActive: true,
-    });
+    try {
+      await addRecurringExpense({
+        groupId: group?.id ?? null,
+        amount: parseFloat(amount),
+        description,
+        frequency,
+        dayOfWeek: frequency === "weekly" ? dayOfWeek : undefined,
+        dayOfMonth: frequency === "monthly" ? dayOfMonth : undefined,
+        isActive: true,
+      });
 
-    setAmount("");
-    setDescription("");
-    setShowForm(false);
-    await loadRecurring();
-    onUpdate?.();
+      setAmount("");
+      setDescription("");
+      setShowForm(false);
+      await loadRecurring();
+      onUpdate?.();
+      toast("Recurring expense added", "success");
+    } catch {
+      toast("Failed to add recurring expense", "error");
+    }
   };
 
   const handleDelete = async (id: number) => {
     if (confirm("Delete this recurring expense?")) {
-      await deleteRecurringExpense(id);
-      await loadRecurring();
-      onUpdate?.();
+      try {
+        await deleteRecurringExpense(id);
+        await loadRecurring();
+        onUpdate?.();
+        toast("Recurring expense removed", "success");
+      } catch {
+        toast("Failed to delete recurring expense", "error");
+      }
     }
   };
 
@@ -151,7 +163,7 @@ export default function RecurringExpenses({
           {recurring.map((r) => (
             <div
               key={r.id}
-              className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+              className="flex items-center justify-between p-3 bg-white border border-gray-200 rounded-lg"
             >
               <div>
                 <p className="font-medium text-gray-900 text-sm">

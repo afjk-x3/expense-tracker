@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
 import type { PersonalExpense, TimePeriod } from "@/types";
 import { PERSONAL_CATEGORIES } from "@/types";
-import { getAllPersonalExpenses, getPersonalExpensesByDateRange } from "@/lib/db";
+import { getAllPersonalExpenses, getPersonalExpensesByDateRange } from "@/lib/db/personal";
 
 const emptySubscribe = () => () => {};
 

@@ -9,7 +9,8 @@ import {
   addMember,
   getMembersByGroup,
   deleteMember,
-} from "@/lib/db";
+} from "@/lib/db/groups";
+import { useToast } from "@/components/shared/Toast";
 
 const emptySubscribe = () => () => {};
 
@@ -19,6 +20,7 @@ interface GroupListProps {
 }
 
 export default function GroupList({ onSelectGroup, refreshKey }: GroupListProps) {
+  const { toast } = useToast();
   const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [groups, setGroups] = useState<(Group & { memberCount: number })[]>([]);
   const [showCreate, setShowCreate] = useState(false);
@@ -50,35 +52,55 @@ export default function GroupList({ onSelectGroup, refreshKey }: GroupListProps)
 
   const handleCreateGroup = async () => {
     if (!newGroupName.trim()) return;
-    const id = await createGroup(newGroupName.trim());
-    setNewGroupName("");
-    setShowCreate(false);
-    await loadGroups();
-    onSelectGroup({ id, name: newGroupName.trim(), createdAt: new Date().toISOString() });
+    try {
+      const id = await createGroup(newGroupName.trim());
+      setNewGroupName("");
+      setShowCreate(false);
+      await loadGroups();
+      onSelectGroup({ id, name: newGroupName.trim(), createdAt: new Date().toISOString() });
+      toast("Group created", "success");
+    } catch {
+      toast("Failed to create group", "error");
+    }
   };
 
   const handleDeleteGroup = async (id: number) => {
     if (confirm("Delete this group and all its data?")) {
-      await deleteGroup(id);
-      if (selectedGroupId === id) setSelectedGroupId(null);
-      await loadGroups();
+      try {
+        await deleteGroup(id);
+        if (selectedGroupId === id) setSelectedGroupId(null);
+        await loadGroups();
+        toast("Group deleted", "success");
+      } catch {
+        toast("Failed to delete group", "error");
+      }
     }
   };
 
   const handleAddMember = async () => {
     if (!newMemberName.trim() || !selectedGroupId) return;
-    await addMember(selectedGroupId, newMemberName.trim());
-    setNewMemberName("");
-    setMembers(await getMembersByGroup(selectedGroupId));
-    await loadGroups();
+    try {
+      await addMember(selectedGroupId, newMemberName.trim());
+      setNewMemberName("");
+      setMembers(await getMembersByGroup(selectedGroupId));
+      await loadGroups();
+      toast("Member added", "success");
+    } catch {
+      toast("Failed to add member", "error");
+    }
   };
 
   const handleDeleteMember = async (id: number) => {
-    await deleteMember(id);
-    if (selectedGroupId) {
-      setMembers(await getMembersByGroup(selectedGroupId));
+    try {
+      await deleteMember(id);
+      if (selectedGroupId) {
+        setMembers(await getMembersByGroup(selectedGroupId));
+      }
+      await loadGroups();
+      toast("Member removed", "success");
+    } catch {
+      toast("Failed to remove member", "error");
     }
-    await loadGroups();
   };
 
   if (!isClient) return null;
@@ -160,7 +182,7 @@ export default function GroupList({ onSelectGroup, refreshKey }: GroupListProps)
                 {members.map((member) => (
                   <div
                     key={member.id}
-                    className="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2"
+                    className="flex items-center justify-between bg-white border border-gray-200 rounded-lg px-3 py-2"
                   >
                     <span className="text-sm text-gray-900">
                       {member.memberName}
