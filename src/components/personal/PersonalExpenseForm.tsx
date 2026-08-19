@@ -14,7 +14,7 @@ export default function PersonalExpenseForm({
   initialData,
   onCancel,
 }: PersonalExpenseFormProps) {
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
     const formData = new FormData(form);
@@ -22,7 +22,7 @@ export default function PersonalExpenseForm({
     const parsedAmount = parseFloat(formData.get("amount") as string);
     if (isNaN(parsedAmount) || parsedAmount <= 0) return;
 
-    onSubmit({
+    await onSubmit({
       amount: parsedAmount,
       category: formData.get("category") as PersonalCategory,
       description: (formData.get("description") as string) || "",

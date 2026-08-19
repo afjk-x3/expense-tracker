@@ -26,6 +26,7 @@ export default function GroupList({ onSelectGroup, refreshKey }: GroupListProps)
   const [showCreate, setShowCreate] = useState(false);
   const [newGroupName, setNewGroupName] = useState("");
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null);
+  const [showMembers, setShowMembers] = useState(false);
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [newMemberName, setNewMemberName] = useState("");
 
@@ -45,10 +46,10 @@ export default function GroupList({ onSelectGroup, refreshKey }: GroupListProps)
   }, [isClient, refreshKey]);
 
   useEffect(() => {
-    if (selectedGroupId) {
+    if (selectedGroupId && showMembers) {
       getMembersByGroup(selectedGroupId).then(setMembers);
     }
-  }, [selectedGroupId]);
+  }, [selectedGroupId, showMembers]);
 
   const handleCreateGroup = async () => {
     if (!newGroupName.trim()) return;
@@ -151,6 +152,7 @@ export default function GroupList({ onSelectGroup, refreshKey }: GroupListProps)
             className="p-4 cursor-pointer hover:bg-gray-50 transition-colors"
             onClick={() => {
               setSelectedGroupId(group.id === selectedGroupId ? null : group.id!);
+              setShowMembers(false);
               onSelectGroup(group);
             }}
           >
@@ -175,43 +177,62 @@ export default function GroupList({ onSelectGroup, refreshKey }: GroupListProps)
 
           {selectedGroupId === group.id && (
             <div className="border-t border-gray-200 p-4">
-              <h4 className="text-sm font-medium text-gray-700 mb-2">
-                Members
-              </h4>
-              <div className="space-y-2 mb-3">
-                {members.map((member) => (
-                  <div
-                    key={member.id}
-                    className="flex items-center justify-between bg-white border border-gray-200 rounded-lg px-3 py-2"
-                  >
-                    <span className="text-sm text-gray-900">
-                      {member.memberName}
-                    </span>
-                    <button
-                      onClick={() => handleDeleteMember(member.id!)}
-                      className="text-gray-400 hover:text-red-600 text-sm"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                ))}
-              </div>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newMemberName}
-                  onChange={(e) => setNewMemberName(e.target.value)}
-                  placeholder="Add member by name"
-                  className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-                  onKeyDown={(e) => e.key === "Enter" && handleAddMember()}
-                />
+              <div className="flex gap-2 mb-3">
                 <button
-                  onClick={handleAddMember}
-                  className="bg-green-600 text-white px-3 py-2 rounded-lg hover:bg-green-700 transition-colors text-sm"
+                  onClick={() => setShowMembers(true)}
+                  className="text-sm bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 transition-colors"
                 >
-                  Add
+                  Add member
+                </button>
+                <button
+                  onClick={() => setShowMembers(true)}
+                  className="text-sm bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg hover:bg-gray-300 transition-colors"
+                >
+                  Remove member
                 </button>
               </div>
+
+              {showMembers && (
+                <>
+                  <h4 className="text-sm font-medium text-gray-700 mb-2">
+                    Members
+                  </h4>
+                  <div className="space-y-2 mb-3">
+                    {members.map((member) => (
+                      <div
+                        key={member.id}
+                        className="flex items-center justify-between bg-white border border-gray-200 rounded-lg px-3 py-2"
+                      >
+                        <span className="text-sm text-gray-900">
+                          {member.memberName}
+                        </span>
+                        <button
+                          onClick={() => handleDeleteMember(member.id!)}
+                          className="text-gray-400 hover:text-red-600 text-sm"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newMemberName}
+                      onChange={(e) => setNewMemberName(e.target.value)}
+                      placeholder="Add member by name"
+                      className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                      onKeyDown={(e) => e.key === "Enter" && handleAddMember()}
+                    />
+                    <button
+                      onClick={handleAddMember}
+                      className="bg-green-600 text-white px-3 py-2 rounded-lg hover:bg-green-700 transition-colors text-sm"
+                    >
+                      Add
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           )}
         </div>

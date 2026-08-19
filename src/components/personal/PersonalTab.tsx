@@ -76,8 +76,8 @@ export default function PersonalTab({ refreshKey, onRefresh }: PersonalTabProps)
     }
   };
 
-  const handleQuickAdd = (template: { amount: number; description: string; category: string }) => {
-    handleSubmit({
+  const handleQuickAdd = async (template: { amount: number; description: string; category: string }) => {
+    await handleSubmit({
       amount: template.amount,
       category: template.category as PersonalCategory,
       description: template.description,

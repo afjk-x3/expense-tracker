@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
 import type { ExpenseTemplate, PersonalCategory } from "@/types";
 import { PERSONAL_CATEGORIES } from "@/types";
-import { addTemplate, getTemplates, deleteTemplate } from "@/lib/db/templates";
+import { addTemplate, getTemplates, deleteTemplate, updateTemplate } from "@/lib/db/templates";
 import { useToast } from "@/components/shared/Toast";
 
 const emptySubscribe = () => () => {};
@@ -27,6 +27,7 @@ export default function QuickAddTemplates({
   const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [templates, setTemplates] = useState<ExpenseTemplate[]>([]);
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
@@ -34,6 +35,7 @@ export default function QuickAddTemplates({
 
   const loadTemplates = useCallback(async () => {
     const all = await getTemplates(isGroup);
+    console.log("Loaded templates (isGroup:", isGroup, "):", all);
     setTemplates(all);
   }, [isGroup]);
 
@@ -41,27 +43,47 @@ export default function QuickAddTemplates({
     if (isClient) loadTemplates();
   }, [isClient, loadTemplates, refreshKey]);
 
-  const handleAdd = async () => {
+  const handleSave = async () => {
     if (!name || !amount) return;
 
     try {
-      await addTemplate({
+      const templateData = {
         name,
         amount: parseFloat(amount),
         category: isGroup ? "group" : category,
         description: description || name,
         isGroupTemplate: isGroup,
-      });
+      };
+
+      if (editingId) {
+        await updateTemplate(editingId, templateData);
+        toast("Template updated", "success");
+      } else {
+        await addTemplate(templateData);
+        toast("Template saved", "success");
+      }
 
       setName("");
       setAmount("");
       setDescription("");
+      setEditingId(null);
       setShowForm(false);
       await loadTemplates();
-      toast("Template saved", "success");
-    } catch {
+    } catch (err) {
+      console.error("Failed to save template:", err);
       toast("Failed to save template", "error");
     }
+  };
+
+  const handleEdit = (template: ExpenseTemplate) => {
+    setEditingId(template.id!);
+    setName(template.name);
+    setAmount(template.amount.toString());
+    setDescription(template.description);
+    if (!isGroup) {
+      setCategory(template.category as PersonalCategory);
+    }
+    setShowForm(true);
   };
 
   const handleDelete = async (id: number) => {
@@ -90,7 +112,13 @@ export default function QuickAddTemplates({
           Quick Add
         </h3>
         <button
-          onClick={() => setShowForm(!showForm)}
+          onClick={() => {
+            setShowForm(!showForm);
+            setEditingId(null);
+            setName("");
+            setAmount("");
+            setDescription("");
+          }}
           className="text-xs text-blue-600 hover:text-blue-700"
         >
           {showForm ? "Cancel" : "+ Custom"}
@@ -134,10 +162,10 @@ export default function QuickAddTemplates({
             </select>
           )}
           <button
-            onClick={handleAdd}
+            onClick={handleSave}
             className="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 text-sm"
           >
-            Save Template
+            {editingId ? "Update Template" : "Save Template"}
           </button>
         </div>
       )}
@@ -158,12 +186,20 @@ export default function QuickAddTemplates({
               {template.name} · ₱{template.amount}
             </button>
             {"id" in template && (
-              <button
-                onClick={() => handleDelete((template as ExpenseTemplate).id!)}
-                className="text-gray-400 hover:text-red-600 text-xs"
-              >
-                ✕
-              </button>
+              <>
+                <button
+                  onClick={() => handleEdit(template as ExpenseTemplate)}
+                  className="text-gray-400 hover:text-blue-600 text-xs"
+                >
+                  ✎
+                </button>
+                <button
+                  onClick={() => handleDelete((template as ExpenseTemplate).id!)}
+                  className="text-gray-400 hover:text-red-600 text-xs"
+                >
+                  ✕
+                </button>
+              </>
             )}
           </div>
         ))}
