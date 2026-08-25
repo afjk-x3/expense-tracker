@@ -50,7 +50,7 @@ export interface RecurringExpense {
   dayOfWeek?: number; // 0-6 for weekly
   dayOfMonth?: number; // 1-31 for monthly
   lastLogged?: string; // YYYY-MM-DD
-  isActive: boolean;
+  isActive: number;
   createdAt: string;
 }
 
@@ -60,7 +60,7 @@ export interface ExpenseTemplate {
   amount: number;
   category: string;
   description: string;
-  isGroupTemplate: boolean;
+  isGroupTemplate: number;
   createdAt: string;
 }
 
@@ -72,16 +72,6 @@ export interface WeeklyBudget {
   createdAt: string;
 }
 
-export interface Poll {
-  id?: number;
-  groupId: number;
-  question: string;
-  options: string[];
-  votes: Record<string, string>; // memberName -> option
-  isOpen: boolean;
-  createdBy: string;
-  createdAt: string;
-}
 
 export interface PersonalExpense {
   id?: number;
@@ -90,6 +80,12 @@ export interface PersonalExpense {
   description: string;
   date: string; // YYYY-MM-DD
   createdAt: string;
+  updatedAt: string;
+}
+
+export interface PersonalBudget {
+  id?: number;
+  amount: number;
   updatedAt: string;
 }
 

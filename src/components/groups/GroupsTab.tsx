@@ -11,9 +11,9 @@ import RecurringExpenses from "@/components/groups/RecurringExpenses";
 import QuickAddTemplates from "@/components/groups/QuickAddTemplates";
 import WeeklyBudgetTracker from "@/components/groups/WeeklyBudgetTracker";
 import ExportSummary from "@/components/groups/ExportSummary";
-import Polls from "@/components/groups/Polls";
+import GroupMembers from "@/components/groups/GroupMembers";
 
-const emptySubscribe = () => () => {};
+const emptySubscribe = () => () => { };
 
 interface GroupsTabProps {
   refreshKey: number;
@@ -38,10 +38,21 @@ export default function GroupsTab({ refreshKey, onRefresh }: GroupsTabProps) {
 
   return (
     <div className="space-y-6">
-      <GroupList onSelectGroup={setSelectedGroup} refreshKey={refreshKey} />
-
-      {selectedGroup && (
+      {!selectedGroup ? (
+        <GroupList onSelectGroup={setSelectedGroup} refreshKey={refreshKey} />
+      ) : (
         <div className="space-y-4">
+          <button
+            onClick={() => setSelectedGroup(null)}
+            className="flex items-center text-sm text-gray-600 hover:text-gray-900 font-medium mb-2"
+          >
+            ← Back to Groups
+          </button>
+
+          <GroupMembers group={selectedGroup} />
+
+          <WeeklyBudgetTracker group={selectedGroup} refreshKey={refreshKey} onUpdate={onRefresh} />
+
           <QuickAddTemplates
             isGroup
             onUseTemplate={(template) => {
@@ -64,20 +75,20 @@ export default function GroupsTab({ refreshKey, onRefresh }: GroupsTabProps) {
             />
           </div>
 
+          <RecurringExpenses group={selectedGroup} refreshKey={refreshKey} onUpdate={onRefresh} />
+
           <div className="flex gap-1 bg-white rounded-lg p-1 shadow-sm">
             <button
               onClick={() => setGroupTab("expenses")}
-              className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${
-                groupTab === "expenses" ? "bg-blue-600 text-white" : "text-gray-600 hover:bg-gray-100"
-              }`}
+              className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${groupTab === "expenses" ? "bg-blue-600 text-white" : "text-gray-600 hover:bg-gray-100"
+                }`}
             >
               Expenses
             </button>
             <button
               onClick={() => setGroupTab("settle")}
-              className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${
-                groupTab === "settle" ? "bg-blue-600 text-white" : "text-gray-600 hover:bg-gray-100"
-              }`}
+              className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${groupTab === "settle" ? "bg-blue-600 text-white" : "text-gray-600 hover:bg-gray-100"
+                }`}
             >
               Settle Up
             </button>
@@ -98,10 +109,7 @@ export default function GroupsTab({ refreshKey, onRefresh }: GroupsTabProps) {
             <SettlementDashboard group={selectedGroup} refreshKey={refreshKey} />
           )}
 
-          <WeeklyBudgetTracker group={selectedGroup} refreshKey={refreshKey} onUpdate={onRefresh} />
-          <RecurringExpenses group={selectedGroup} refreshKey={refreshKey} onUpdate={onRefresh} />
           <ExportSummary group={selectedGroup} />
-          <Polls group={selectedGroup} refreshKey={refreshKey} onUpdate={onRefresh} />
         </div>
       )}
     </div>

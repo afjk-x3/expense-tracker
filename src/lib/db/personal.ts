@@ -37,3 +37,23 @@ export async function getPersonalExpensesByDateRange(start: string, end: string)
     .reverse()
     .sortBy("date");
 }
+
+export async function getPersonalBudget() {
+  const budget = await db.personalBudget.toArray();
+  return budget.length > 0 ? budget[0] : null;
+}
+
+export async function setPersonalBudget(amount: number) {
+  const budget = await getPersonalBudget();
+  if (budget && budget.id) {
+    await db.personalBudget.update(budget.id, {
+      amount,
+      updatedAt: new Date().toISOString(),
+    });
+  } else {
+    await db.personalBudget.add({
+      amount,
+      updatedAt: new Date().toISOString(),
+    });
+  }
+}

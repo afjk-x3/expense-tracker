@@ -6,7 +6,7 @@ import { PERSONAL_CATEGORIES } from "@/types";
 import { addTemplate, getTemplates, deleteTemplate, updateTemplate } from "@/lib/db/templates";
 import { useToast } from "@/components/shared/Toast";
 
-const emptySubscribe = () => () => {};
+const emptySubscribe = () => () => { };
 
 interface QuickAddTemplatesProps {
   isGroup?: boolean;
@@ -32,8 +32,28 @@ export default function QuickAddTemplates({
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<PersonalCategory>("fare");
+  const [showAll, setShowAll] = useState(false);
 
   const loadTemplates = useCallback(async () => {
+    const seedKey = `templatesSeeded_${isGroup ? 'group' : 'personal'}`;
+    if (typeof window !== "undefined" && !localStorage.getItem(seedKey)) {
+      const defaultsToSeed = isGroup
+        ? [
+          { name: "Jeepney Fare", amount: 25, description: "Jeepney fare", category: "group", isGroupTemplate: 1 },
+          { name: "Tricycle", amount: 25, description: "Tricycle fare", category: "group", isGroupTemplate: 1 },
+          { name: "Lunch", amount: 80, description: "Shared lunch", category: "group", isGroupTemplate: 1 },
+        ]
+        : [
+          { name: "Jeepney Fare", amount: 25, description: "Jeepney fare", category: "fare", isGroupTemplate: 0 },
+          { name: "Load", amount: 50, description: "Mobile load", category: "load", isGroupTemplate: 0 },
+        ];
+
+      for (const t of defaultsToSeed) {
+        await addTemplate(t);
+      }
+      localStorage.setItem(seedKey, "true");
+    }
+
     const all = await getTemplates(isGroup);
     console.log("Loaded templates (isGroup:", isGroup, "):", all);
     setTemplates(all);
@@ -52,7 +72,7 @@ export default function QuickAddTemplates({
         amount: parseFloat(amount),
         category: isGroup ? "group" : category,
         description: description || name,
-        isGroupTemplate: isGroup,
+        isGroupTemplate: isGroup ? 1 : 0,
       };
 
       if (editingId) {
@@ -90,18 +110,6 @@ export default function QuickAddTemplates({
     await deleteTemplate(id);
     await loadTemplates();
   };
-
-  const defaultTemplates = isGroup
-    ? [
-        { name: "Jeepney Fare", amount: 15, description: "Jeepney fare", category: "fare" },
-        { name: "Tricycle", amount: 25, description: "Tricycle fare", category: "transport" },
-        { name: "Lunch", amount: 80, description: "Shared lunch", category: "food" },
-      ]
-    : [
-        { name: "Jeepney Fare", amount: 15, description: "Jeepney fare", category: "fare" as PersonalCategory },
-        { name: "Load", amount: 50, description: "Mobile load", category: "load" as PersonalCategory },
-        { name: "Baon", amount: 100, description: "Daily baon", category: "baon" as PersonalCategory },
-      ];
 
   if (!isClient) return null;
 
@@ -170,40 +178,50 @@ export default function QuickAddTemplates({
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        {[...defaultTemplates, ...templates].map((template, i) => (
-          <div key={i} className="flex items-center gap-1">
+      {templates.length === 0 ? (
+        <p className="text-sm text-gray-500 py-2 text-center w-full">
+          No templates yet. Click "+ Custom" to create one!
+        </p>
+      ) : (
+        <div className="flex flex-wrap gap-2 items-center">
+          {(showAll ? templates : templates.slice(0, 5)).map((template, i) => (
+            <div key={i} className="flex items-center gap-1">
+              <button
+                onClick={() =>
+                  onUseTemplate({
+                    amount: template.amount,
+                    description: template.description,
+                    category: template.category,
+                  })
+                }
+                className="px-3 py-1.5 bg-blue-50 text-blue-700 rounded-full text-xs font-medium hover:bg-blue-100 transition-colors"
+              >
+                {template.name} · ₱{template.amount}
+              </button>
+              <button
+                onClick={() => handleEdit(template as ExpenseTemplate)}
+                className="text-gray-400 hover:text-blue-600 text-xs"
+              >
+                ✎
+              </button>
+              <button
+                onClick={() => handleDelete((template as ExpenseTemplate).id!)}
+                className="text-gray-400 hover:text-red-600 text-xs"
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+          {templates.length > 5 && (
             <button
-              onClick={() =>
-                onUseTemplate({
-                  amount: template.amount,
-                  description: template.description,
-                  category: template.category,
-                })
-              }
-              className="px-3 py-1.5 bg-blue-50 text-blue-700 rounded-full text-xs font-medium hover:bg-blue-100 transition-colors"
+              onClick={() => setShowAll(!showAll)}
+              className="px-3 py-1.5 text-blue-600 text-xs font-medium hover:bg-gray-100 rounded-full transition-colors"
             >
-              {template.name} · ₱{template.amount}
+              {showAll ? "Show less" : `+ ${templates.length - 5} more`}
             </button>
-            {"id" in template && (
-              <>
-                <button
-                  onClick={() => handleEdit(template as ExpenseTemplate)}
-                  className="text-gray-400 hover:text-blue-600 text-xs"
-                >
-                  ✎
-                </button>
-                <button
-                  onClick={() => handleDelete((template as ExpenseTemplate).id!)}
-                  className="text-gray-400 hover:text-red-600 text-xs"
-                >
-                  ✕
-                </button>
-              </>
-            )}
-          </div>
-        ))}
-      </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

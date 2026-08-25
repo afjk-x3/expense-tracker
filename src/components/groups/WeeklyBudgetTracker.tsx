@@ -35,6 +35,7 @@ export default function WeeklyBudgetTracker({
   const [budgets, setBudgets] = useState<BudgetWithSpending[]>([]);
   const [editingMember, setEditingMember] = useState<string | null>(null);
   const [newLimit, setNewLimit] = useState("");
+  const [isCollapsed, setIsCollapsed] = useState(true);
 
   const loadData = useCallback(async () => {
     if (!group.id) return;
@@ -91,18 +92,63 @@ export default function WeeklyBudgetTracker({
 
   if (!isClient) return null;
 
+  const totalBudget = budgets.reduce((sum, b) => sum + b.weeklyLimit, 0);
+  const totalSpent = budgets.reduce((sum, b) => sum + b.spent, 0);
+  const combinedStatus = getBudgetStatus(totalSpent, totalBudget);
+  const combinedPercentage = totalBudget > 0 ? Math.min((totalSpent / totalBudget) * 100, 100) : 0;
+
   return (
     <div className="bg-white rounded-xl p-4 shadow-sm">
-      <h3 className="text-lg font-semibold text-gray-900 mb-4">
-        Weekly Budget
-      </h3>
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="text-lg font-semibold text-gray-900">
+          Weekly Budget
+        </h3>
+        <button
+          onClick={() => setIsCollapsed(!isCollapsed)}
+          className="text-xs font-medium px-3 py-1.5 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition-colors"
+        >
+          {isCollapsed ? (totalBudget > 0 ? "Details" : "Set Limits") : "Collapse"}
+        </button>
+      </div>
 
-      {members.length === 0 ? (
-        <p className="text-sm text-gray-500 text-center py-4">
-          Add members to track budgets
-        </p>
-      ) : (
-        <div className="space-y-3">
+      {totalBudget > 0 && isCollapsed && (
+        <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
+          <div className="flex justify-between text-xs text-gray-500 mb-1.5">
+            <span className="font-medium text-gray-700">Combined</span>
+            <span>₱{totalSpent.toFixed(2)} spent of ₱{totalBudget.toFixed(2)}</span>
+          </div>
+          <div className="w-full bg-gray-200 rounded-full h-2">
+            <div
+              className={`h-2 rounded-full transition-all ${
+                combinedStatus === "over"
+                  ? "bg-red-500"
+                  : combinedStatus === "warning"
+                  ? "bg-yellow-500"
+                  : "bg-green-500"
+              }`}
+              style={{ width: `${combinedPercentage}%` }}
+            />
+          </div>
+          {combinedStatus === "warning" && (
+            <p className="text-xs text-yellow-600 mt-1.5">
+              ⚠️ Approaching combined limit
+            </p>
+          )}
+          {combinedStatus === "over" && (
+            <p className="text-xs text-red-600 mt-1.5">
+              🚨 Over combined budget!
+            </p>
+          )}
+        </div>
+      )}
+
+      {!isCollapsed && (
+        members.length === 0 ? (
+          <p className="text-sm text-gray-500 text-center py-4">
+            Add members to track budgets
+          </p>
+        ) : (
+          <div className="space-y-3">
           {budgets.map((budget) => {
             const status = getBudgetStatus(budget.spent, budget.weeklyLimit);
             const percentage =
@@ -153,11 +199,14 @@ export default function WeeklyBudgetTracker({
                         setEditingMember(budget.memberName);
                         setNewLimit(budget.weeklyLimit.toString());
                       }}
-                      className="text-sm text-blue-600 hover:text-blue-700"
+                      className="flex items-center gap-1 text-sm text-blue-600 hover:text-blue-700 transition-colors"
                     >
-                      {budget.weeklyLimit > 0
-                        ? `₱${budget.weeklyLimit}/wk`
-                        : "Set limit"}
+                      <span>
+                        {budget.weeklyLimit > 0
+                          ? `₱${budget.weeklyLimit}/wk`
+                          : "Set limit"}
+                      </span>
+                      <span className="text-[10px] opacity-70">✎</span>
                     </button>
                   )}
                 </div>
@@ -196,6 +245,7 @@ export default function WeeklyBudgetTracker({
             );
           })}
         </div>
+        )
       )}
     </div>
   );

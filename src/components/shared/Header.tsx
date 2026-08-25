@@ -21,17 +21,16 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
             <button
               key={tab}
               onClick={() => onTabChange(tab)}
-              className={`flex-1 py-2 px-3 text-sm font-medium border-b-2 transition-colors ${
-                activeTab === tab
+              className={`flex-1 py-2 px-3 text-sm font-medium border-b-2 transition-colors ${activeTab === tab
                   ? "border-blue-500 text-blue-600"
                   : "border-transparent text-gray-500 hover:text-gray-700"
-              }`}
+                }`}
             >
               {tab === "personal"
                 ? "Personal"
                 : tab === "groups"
-                ? "Groups"
-                : "History"}
+                  ? "Groups"
+                  : "History"}
             </button>
           ))}
         </div>

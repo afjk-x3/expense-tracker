@@ -8,7 +8,7 @@ import PersonalTab from "@/components/personal/PersonalTab";
 import GroupsTab from "@/components/groups/GroupsTab";
 import HistoryView from "@/components/history/HistoryView";
 
-const emptySubscribe = () => () => {};
+const emptySubscribe = () => () => { };
 
 export default function Home() {
   const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
@@ -17,7 +17,7 @@ export default function Home() {
 
   useEffect(() => {
     if (isClient) {
-      processRecurringExpenses().catch(() => {});
+      processRecurringExpenses().catch(() => { });
     }
   }, [isClient]);
 

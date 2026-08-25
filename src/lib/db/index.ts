@@ -9,7 +9,7 @@ import type {
   RecurringExpense,
   ExpenseTemplate,
   WeeklyBudget,
-  Poll,
+  PersonalBudget,
 } from "@/types";
 
 class ExpenseTrackerDB extends Dexie {
@@ -22,7 +22,7 @@ class ExpenseTrackerDB extends Dexie {
   recurringExpenses!: Table<RecurringExpense>;
   expenseTemplates!: Table<ExpenseTemplate>;
   weeklyBudgets!: Table<WeeklyBudget>;
-  polls!: Table<Poll>;
+  personalBudget!: Table<PersonalBudget>;
 
   constructor() {
     super("ExpenseTrackerDB");
@@ -36,7 +36,10 @@ class ExpenseTrackerDB extends Dexie {
       recurringExpenses: "++id, groupId, isActive",
       expenseTemplates: "++id, isGroupTemplate",
       weeklyBudgets: "++id, groupId, memberName",
-      polls: "++id, groupId, isOpen",
+    });
+
+    this.version(2).stores({
+      personalBudget: "++id",
     });
   }
 }

@@ -52,7 +52,7 @@ export default function RecurringExpenses({
         frequency,
         dayOfWeek: frequency === "weekly" ? dayOfWeek : undefined,
         dayOfMonth: frequency === "monthly" ? dayOfMonth : undefined,
-        isActive: true,
+        isActive: 1,
       });
 
       setAmount("");
